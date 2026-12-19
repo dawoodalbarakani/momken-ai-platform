@@ -1,0 +1,22 @@
+{
+  "name": "momken-ai-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Independent enterprise AI agent, integrations, MCP gateway, automation, and governance platform.",
+  "packageManager": "pnpm@10.0.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2"
+  }
+}
