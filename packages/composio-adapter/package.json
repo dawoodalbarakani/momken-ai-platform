@@ -1,0 +1,19 @@
+{
+  "name": "@momken/composio-adapter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@momken/integrations-core": "workspace:*",
+    "@composio/core": "^0.5.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}
