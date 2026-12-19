@@ -10,8 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@momken/integrations-core": "workspace:*",
-    "@composio/core": "^0.5.0"
+    "@momken/integrations-core": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.7.2"
