@@ -65,7 +65,7 @@ app.post(
 
     if (
       username.length < 2 || username.length > 80 ||
-      password.length < 1 || password.length > 128 ||
+      password.length < 1 || password.length > 128 || Buffer.byteLength(password, "utf8") > 72 ||
       tenantSlug.length < 2 || tenantSlug.length > 80
     ) {
       return reply.code(400).send({ error: "INVALID_CREDENTIALS" });
