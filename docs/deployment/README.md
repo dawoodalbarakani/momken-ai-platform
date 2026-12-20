@@ -9,7 +9,7 @@ This deployment profile runs the Next.js web shell, Fastify API, PostgreSQL, and
 - Docker Engine and Docker Compose v2
 - A Linux host with persistent storage and a supported TLS reverse proxy/load balancer
 - DNS and HTTPS configured at the edge
-- Strong unique secrets for PostgreSQL and Redis
+- Strong unique URL-safe secrets for PostgreSQL and Redis (use base64url characters so the database URL remains valid)
 
 ## Production environment
 
