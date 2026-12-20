@@ -16,7 +16,7 @@ const password = process.env.BOOTSTRAP_ADMIN_PASSWORD!;
 if (!/^[a-z0-9][a-z0-9-]{1,62}$/.test(tenantSlug)) {
   throw new Error("Tenant slug must be 2-63 lowercase letters, numbers, or hyphens.");
 }
-if (username.length < 3 || username.length > 80 || password.length < 12 || password.length > 128) {
+if (username.length < 3 || username.length > 80 || password.length < 12 || password.length > 128 || Buffer.byteLength(password, "utf8") > 72) {
   throw new Error("Admin username must be 3-80 characters and password 12-128 characters.");
 }
 
