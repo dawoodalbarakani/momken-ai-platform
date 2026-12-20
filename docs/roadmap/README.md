@@ -1,51 +1,72 @@
-# Initial Roadmap
+# Delivery Roadmap
 
-## Milestone 0 — Repository foundation
+The platform is delivered as vertical slices. Each milestone must leave the repository coherent, typed, documented, and testable.
 
-- [x] Create standalone repository
-- [x] Define project principles and architecture boundaries
-- [x] Establish TypeScript monorepo conventions
-- [ ] Add CI checks and dependency policy
-- [ ] Add local PostgreSQL and Redis development environment
+## Milestone 0 — Platform foundation
 
-## Milestone 1 — Integration foundation
+- [x] Independent repository and TypeScript workspace
+- [x] Provider-neutral integration contract and optional Composio adapter boundary
+- [x] Architecture and security principles
+- [x] Align stack with Next.js, React, shadcn/ui v4, Tailwind CSS v4, Prisma, PostgreSQL, and Redis
+- [x] Establish the platform foundation branch
+- [ ] Add runnable web application shell with Arabic/English locale routing
+- [ ] Add PostgreSQL/Redis local development services
+- [ ] Add Prisma multi-tenant foundation schema and migration workflow
+- [ ] Add CI checks, formatting, linting, and test conventions
 
-- [ ] Define provider-neutral integration contracts
-- [ ] Implement tool and provider registry
-- [ ] Implement Composio adapter
-- [ ] Implement native MCP client support
-- [ ] Implement connected-account and credential references
-- [ ] Add contract tests and provider conformance tests
+## Milestone 1 — Identity and tenant foundation
 
-## Milestone 2 — Agent runtime
+- [ ] Tenant, organization, membership, invitation, and user models
+- [ ] Username/password authentication with secure password hashing and session rotation
+- [ ] RBAC roles, permissions, and resource-scoped authorization
+- [ ] Tenant context and isolation tests
+- [ ] Audit event foundation
 
-- [ ] Agent registry and versioning
-- [ ] Agent sessions and task lifecycle
-- [ ] Tool discovery and policy-filtered capability exposure
-- [ ] Model provider abstraction
-- [ ] Execution result normalization
+## Milestone 2 — Agent and model foundation
 
-## Milestone 3 — Security and governance
+- [ ] Agent registry, lifecycle, and immutable versions
+- [ ] Model-provider contracts and provider routing
+- [ ] Agent sessions, tasks, and bounded memory interfaces
+- [ ] Usage metering, cost budgets, and quotas
+- [ ] Agent test/evaluation contracts
 
-- [ ] Tenant and service identity
-- [ ] RBAC and resource-scoped authorization
-- [ ] Policy engine and approval workflows
-- [ ] Secret vault integration
-- [ ] Append-only audit events
-- [ ] Development/staging/production isolation
+## Milestone 3 — Tools, MCP, and integrations
 
-## Milestone 4 — Automation and operations
+- [ ] Provider registry and capability normalization
+- [ ] Native MCP client/server lifecycle and tool gateway
+- [ ] Optional Composio adapter implementation
+- [ ] Custom REST/OpenAPI connector framework
+- [ ] Credential references and secret-vault boundary
+- [ ] Tool schema validation and contract tests
 
-- [ ] Trigger ingestion
-- [ ] Durable workflow execution
-- [ ] Retry, timeout, and idempotency controls
-- [ ] Execution workers and sandbox boundary
-- [ ] OpenTelemetry tracing and metrics
+## Milestone 4 — Workflow and execution
 
-## Milestone 5 — Administration studio
+- [ ] Single-agent and multi-agent orchestration
+- [ ] Visual workflow definitions and versioning
+- [ ] Durable jobs, triggers, retries, timeouts, and idempotency
+- [ ] Human approval gates for sensitive actions
+- [ ] Isolated execution workers and dead-letter handling
 
-- [ ] Agent and integration management
-- [ ] Skills and workflow management
-- [ ] Execution history and trace viewer
-- [ ] Arabic/English localization and RTL/LTR
-- [ ] IBM Carbon v11 design system
+## Milestone 5 — Administration and operations
+
+- [ ] Agent Builder, Skills, workflow editor, and integration management
+- [ ] Execution history, audit explorer, tracing, and monitoring
+- [ ] Billing plans, subscriptions, quotas, and usage reports
+- [ ] Arabic/English UI, RTL/LTR, responsive layouts, and themes
+- [ ] Accessibility and end-to-end coverage
+
+## Milestone 6 — Deployment and commercial readiness
+
+- [ ] Shared SaaS tenant provisioning
+- [ ] Dedicated tenant deployment profile
+- [ ] Self-hosted and on-premises deployment profile
+- [ ] Backup/restore, upgrade, and tenant data export procedures
+- [ ] Security review, threat model, and release checklist
+
+## Delivery rules
+
+- Keep a modular monolith until a measured operational need justifies a service split.
+- No production side effect without authorization and, where configured, human approval.
+- Every tenant-owned record and query must be tenant-scoped.
+- Do not claim compliance certifications without independent validation.
+- Keep the main branch stable; develop in focused branches and merge through reviewed pull requests.
