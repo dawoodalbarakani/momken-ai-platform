@@ -9,17 +9,17 @@ The platform is delivered as vertical slices. Each milestone must leave the repo
 - [x] Architecture and security principles
 - [x] Align stack with Next.js, React, shadcn/ui v4, Tailwind CSS v4, Prisma, PostgreSQL, and Redis
 - [x] Establish the platform foundation branch
-- [ ] Add runnable web application shell with Arabic/English locale routing
-- [ ] Add PostgreSQL/Redis local development services
-- [ ] Add Prisma multi-tenant foundation schema and migration workflow
-- [ ] Add CI checks, formatting, linting, and test conventions
+- [x] Add runnable web application shell with Arabic/English locale routing
+- [x] Add PostgreSQL/Redis local development services
+- [x] Add Prisma multi-tenant foundation schema and migration workflow
+- [x] Add CI checks, formatting, linting, and test conventions
 
 ## Milestone 1 — Identity and tenant foundation
 
 - [ ] Tenant, organization, membership, invitation, and user models
-- [ ] Username/password authentication with secure password hashing and session rotation
-- [ ] RBAC roles, permissions, and resource-scoped authorization
-- [ ] Tenant context and isolation tests
+- [x] Username/password authentication with secure password hashing and persistent tenant-scoped sessions
+- [x] Initial tenant RBAC roles and permission contract
+- [ ] Tenant context enforcement and cross-tenant isolation tests (next hardening task)
 - [ ] Audit event foundation
 
 ## Milestone 2 — Agent and model foundation
