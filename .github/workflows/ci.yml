@@ -37,6 +37,8 @@ jobs:
           NEXT_TELEMETRY_DISABLED: 1
       - name: Typecheck
         run: pnpm typecheck
+        env:
+          DATABASE_URL: postgresql://momken:momken@localhost:5432/momken_ai
       - name: Test
         run: pnpm test
       - name: Lint
