@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const content = {
   ar: {
@@ -7,6 +8,7 @@ const content = {
     capabilities: ["إدارة الوكلاء وإصداراتهم", "تكاملات MCP والأنظمة المؤسسية", "سير العمل والموافقات البشرية", "الحوكمة والصلاحيات وسجل التدقيق"],
     status: "النسخة التأسيسية — قيد التطوير",
     language: "English",
+    themeLabel: "تبديل المظهر",
   },
   en: {
     title: "AI that works with your business, under your control.",
@@ -14,6 +16,7 @@ const content = {
     capabilities: ["Agent lifecycle and version management", "MCP and enterprise integrations", "Workflows and human approvals", "Governance, permissions, and audit trails"],
     status: "Foundation release — in development",
     language: "العربية",
+    themeLabel: "Toggle theme",
   },
 } as const;
 
@@ -26,9 +29,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col justify-center gap-10 px-6 py-20">
       <header className="flex items-center justify-between">
         <span className="font-semibold tracking-wide">Momken AI</span>
-        <Link href={locale === "ar" ? "/en" : "/ar"} className="rounded-lg border border-gray-200 px-4 py-2 text-sm hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800">
-          {copy.language}
-        </Link>
+        <div className="flex items-center gap-2">
+          <ThemeToggle label={copy.themeLabel} />
+          <Link href={locale === "ar" ? "/en" : "/ar"} className="rounded-lg border border-gray-200 px-4 py-2 text-sm hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800">
+            {copy.language}
+          </Link>
+        </div>
       </header>
       <section className="max-w-3xl space-y-5">
         <p className="text-sm font-semibold tracking-wide text-blue-600">MOMKEN AI PLATFORM</p>
