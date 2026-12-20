@@ -68,7 +68,7 @@ docs/
 
 ## Getting started
 
-The repository is being upgraded in incremental, reviewable milestones. See [the roadmap](docs/roadmap/README.md) and [architecture overview](docs/architecture/overview.md). Local service and application commands will be documented as each runnable slice lands.
+The repository is being upgraded in incremental, reviewable milestones. See [the roadmap](docs/roadmap/README.md) and [architecture overview](docs/architecture/overview.md). See the [deployment guide](docs/deployment/README.md) for the Docker Compose deployment profile. The initial API exposes liveness/readiness checks and tenant-scoped username/password sessions. The initial UI supports `/ar` and `/en`.
 
 ## Security
 
