@@ -1,58 +1,65 @@
 # Momken AI Platform
 
-An independent, enterprise-oriented AI agent and integration platform.
+Momken AI is an enterprise Agentic AI platform for building, governing, deploying, and operating AI agents across business systems. It combines a multi-tenant SaaS control plane with flexible dedicated, self-hosted, and on-premises deployment options.
 
-Momken AI Platform provides a governed runtime for AI agents, tools, MCP servers, integrations, automations, and execution environments. Composio is supported as an optional integration provider—not as the platform's system of record or authorization authority.
+## Product direction
 
-## Project principles
+The platform serves organizations across industries through reusable agent capabilities and sector-specific solutions. The first commercial product is **Momken Business Agent**: a governed business assistant that can answer operational questions, analyze connected business data, identify exceptions such as low stock, and prepare actions (for example purchase-order drafts) for authorized human approval.
 
-- **Independent core:** Momken owns agent lifecycle, identity, authorization, policies, workflows, audit, and execution contracts.
-- **Replaceable integrations:** Composio, native MCP, and custom connectors implement a common provider interface.
-- **Secure by default:** least privilege, isolated credentials, explicit policy checks, auditable actions, and environment boundaries.
-- **Modular monolith first:** clear package boundaries without premature microservices.
-- **TypeScript first:** strict typing and explicit contracts.
-- **Provider-neutral AI:** model providers are adapters, not runtime dependencies.
+Planned specialist agents include HR, Finance, and Healthcare Operations. Professional services cover ERP/CRM/database integration, MCP server development, workflow automation, and enterprise agent deployment.
 
-## Planned capabilities
+## Core principles
 
-- Agent registry and runtime
-- Tool and integration registry
-- Composio adapter and native MCP support
-- MCP gateway
-- Credential and connection management
-- Policy, approval, and audit engines
-- Skills and workflow orchestration
-- Isolated execution workers
-- Triggers, jobs, retries, and observability
-- React-based administration studio
+- **Momken owns the control plane:** tenant identity, users, agent lifecycle, authorization, policies, approvals, workflows, audit, and execution contracts.
+- **Provider-neutral AI and integrations:** model providers, native MCP, custom connectors, and optional managed integration providers are replaceable adapters.
+- **Human governance:** explicit permissions, approval gates for sensitive/side-effecting actions, audit trails, and environment boundaries.
+- **Secure multi-tenancy:** tenant-scoped data access, least privilege, credential isolation, usage limits, and operational controls.
+- **Modular monolith first:** clear domain boundaries and independently runnable processes without premature microservices.
+- **Arabic-first, multilingual UX:** Arabic and English, RTL/LTR switching, accessible responsive layouts, and light/dark themes.
+- **Deployment flexibility:** shared cloud SaaS, dedicated tenant environments, self-hosted, and on-premises installations.
 
-## Technology direction
+## Technology baseline
 
-- Node.js + TypeScript
-- PostgreSQL
-- Redis
-- Fastify APIs
-- MCP TypeScript SDK
-- React + IBM Carbon for the administration UI
-- Docker-based development and deployment
+| Area | Standard |
+|---|---|
+| Web application | Next.js App Router, React 19, TypeScript |
+| UI system | shadcn/ui v4, Tailwind CSS v4, Radix primitives |
+| Localization | Arabic and English; RTL/LTR; locale-aware routing |
+| API and background processes | Node.js + TypeScript; modular monolith |
+| Data | PostgreSQL, Prisma ORM |
+| Cache and ephemeral coordination | Redis |
+| Workspace | pnpm monorepo |
+| Agent/integration interfaces | Provider adapters, MCP, Skills, workflow contracts |
+| Quality | strict TypeScript, automated tests, linting, CI |
 
-Specific libraries and infrastructure choices will be validated during implementation rather than treated as immutable requirements.
+Specific package versions are pinned and validated during implementation. Do not introduce IBM Carbon, another competing component system, or a second styling framework.
+
+## Platform capabilities
+
+- Multi-tenant organizations, memberships, roles, and resource permissions
+- Agent catalog, builder, versions, sessions, memory, and lifecycle management
+- Single-agent and multi-agent orchestration
+- Visual workflows, triggers, schedules, retries, and durable execution
+- MCP server/client registry, tool discovery, Skills, and connector adapters
+- Model-provider routing and usage/cost controls
+- Human approvals, policy evaluation, audit events, and execution history
+- Testing, evaluations, monitoring, tracing, and operational dashboards
+- Billing plans, subscriptions, metering, and tenant quotas
+- Arabic/English administration studio and customer workspace
 
 ## Repository layout
 
 ```text
 apps/
-  api/                 # HTTP API
-  worker/              # Background execution worker
-  scheduler/           # Scheduled and trigger processing
-  studio/              # Administration UI
+  web/                 # Next.js customer workspace and administration studio
+  api/                 # Node.js HTTP API
+  worker/              # Background and agent execution
+  scheduler/           # Scheduled triggers and jobs
 packages/
-  ai/                  # Agent runtime and model adapters
-  integrations/        # Provider-neutral integration contracts
-  automation/          # Jobs, triggers, and workflows
-  security/            # Policies, approvals, and audit
-  execution/           # Isolated execution contracts
-  observability/       # Tracing and metrics
+  integrations-core/   # Provider-neutral integration contracts
+  composio-adapter/    # Optional Composio adapter
+  database/            # Prisma schema and database access
+  ...                  # Domain packages added by bounded capability
 docs/
   architecture/
   decisions/
@@ -61,7 +68,7 @@ docs/
 
 ## Getting started
 
-The repository is currently at the foundation/scaffolding stage. Setup instructions, local development commands, and runnable services will be added with the first implementation milestone.
+The repository is being upgraded in incremental, reviewable milestones. See [the roadmap](docs/roadmap/README.md) and [architecture overview](docs/architecture/overview.md). Local service and application commands will be documented as each runnable slice lands.
 
 ## Security
 
@@ -69,7 +76,6 @@ Never commit secrets, access tokens, private keys, customer data, or production 
 
 ## Project status
 
-**Status:** Initial project foundation  
-**Default branch:** `main`
-
-See [docs/roadmap/README.md](docs/roadmap/README.md) for the initial delivery sequence.
+**Status:** Platform foundation in progress  
+**Default branch:** `main`  
+**Current implementation branch:** `feat/platform-foundation`
