@@ -68,7 +68,19 @@ docs/
 
 ## Getting started
 
-The repository is being upgraded in incremental, reviewable milestones. See [the roadmap](docs/roadmap/README.md) and [architecture overview](docs/architecture/overview.md). See the [deployment guide](docs/deployment/README.md) for the Docker Compose deployment profile. The initial API exposes liveness/readiness checks and tenant-scoped username/password sessions. The initial UI supports `/ar` and `/en`.
+The repository is being upgraded in incremental, reviewable milestones. See [the roadmap](docs/roadmap/README.md) and [architecture overview](docs/architecture/overview.md). See the [deployment guide](docs/deployment/README.md) for the Docker Compose deployment profile.
+
+### Local development
+
+1. Install Node.js 22 and pnpm 10.
+2. Copy `.env.example` to `.env` and adjust local values.
+3. Start PostgreSQL and Redis: `pnpm dev:services`.
+4. Install dependencies: `pnpm install`.
+5. Generate Prisma Client and apply migrations: `pnpm db:generate && pnpm db:migrate`.
+6. Start the API with `pnpm dev:api` and the web app with `pnpm dev` in separate terminals.
+7. The web app is available at `http://localhost:3000/ar`; the API listens on port `4000`.
+
+The initial API exposes liveness/readiness checks and tenant-scoped username/password sessions. Create the first tenant owner with the one-time `bootstrap:admin` command described in the deployment guide. The initial UI supports Arabic/English locale routing and light/dark themes.
 
 ## Security
 
