@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
+import { LocaleAttributes } from "@/components/locale-attributes";
 
 const locales = ["ar", "en"] as const;
 
@@ -20,7 +21,7 @@ export default async function LocaleLayout({
 
   return (
     <div lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
-      <ThemeProvider>{children}</ThemeProvider>
+      <ThemeProvider><LocaleAttributes locale={locale as "ar" | "en"} />{children}</ThemeProvider>
     </div>
   );
 }
