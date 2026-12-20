@@ -5,12 +5,19 @@ import rateLimit from "@fastify/rate-limit";
 import bcrypt from "bcryptjs";
 import { prisma } from "@momken/database";
 
+const trustedProxySetting = process.env.TRUST_PROXY?.trim();
+const trustProxy = !trustedProxySetting || trustedProxySetting === "false"
+  ? false
+  : trustedProxySetting === "true"
+    ? true
+    : trustedProxySetting.split(",").map((entry) => entry.trim()).filter(Boolean);
+
 const SESSION_COOKIE = "momken_session";
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
 const app = Fastify({
   logger: { level: process.env.LOG_LEVEL ?? "info" },
-  trustProxy: process.env.TRUST_PROXY === "true",
+  trustProxy,
   bodyLimit: 16 * 1024,
 });
 
