@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@momken/database": "workspace:*",
     "fastify": "^5.2.0"
   },
   "devDependencies": {
