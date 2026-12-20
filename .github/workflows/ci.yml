@@ -31,12 +31,12 @@ jobs:
         run: pnpm db:generate
         env:
           DATABASE_URL: postgresql://momken:momken@localhost:5432/momken_ai
-      - name: Typecheck
-        run: pnpm typecheck
-      - name: Lint
-        run: pnpm lint
       - name: Build
         run: pnpm build
         env:
           DATABASE_URL: postgresql://momken:momken@localhost:5432/momken_ai
           NEXT_TELEMETRY_DISABLED: 1
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Lint
+        run: pnpm lint
