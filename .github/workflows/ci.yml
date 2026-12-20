@@ -24,7 +24,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
       - name: Generate Prisma Client
@@ -38,5 +37,7 @@ jobs:
           NEXT_TELEMETRY_DISABLED: 1
       - name: Typecheck
         run: pnpm typecheck
+      - name: Test
+        run: pnpm test
       - name: Lint
         run: pnpm lint
