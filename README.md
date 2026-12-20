@@ -32,7 +32,7 @@ Planned specialist agents include HR, Finance, and Healthcare Operations. Profes
 | Agent/integration interfaces | Provider adapters, MCP, Skills, workflow contracts |
 | Quality | strict TypeScript, automated tests, linting, CI |
 
-Specific package versions are pinned and validated during implementation. Do not introduce IBM Carbon, another competing component system, or a second styling framework.
+Package manifests currently use semver ranges. A generated and committed pnpm lockfile is a required release gate to pin the full dependency graph. Do not introduce IBM Carbon, another competing component system, or a second styling framework.
 
 ## Platform capabilities
 
