@@ -196,3 +196,22 @@ test("fails closed when the model exceeds the configured step limit", async () =
   assert.equal(result.status, "failed");
   if (result.status === "failed") assert.equal(result.error.code, "MAX_STEPS_EXCEEDED");
 });
+
+test("rejects parallel tool calls before any side effect can occur", async () => {
+  const { runtime, getExecuted } = makeRuntime({
+    complete: async () => ({
+      toolCalls: [
+        { id: "call-1", toolId: "crm.lookup", arguments: {} },
+        { id: "call-2", toolId: "crm.lookup", arguments: {} },
+      ],
+    }),
+  });
+
+  const result = await runtime.execute(input);
+
+  assert.equal(result.status, "failed");
+  if (result.status === "failed") {
+    assert.equal(result.error.code, "PARALLEL_TOOL_CALLS_NOT_SUPPORTED");
+  }
+  assert.equal(getExecuted(), 0);
+});
