@@ -11,6 +11,7 @@ A provider-agnostic execution core for Momken AI agents.
 - Pause when a tool requires human approval.
 - Publish lifecycle and tool execution events.
 - Enforce a bounded execution-step limit.
+- Accept one tool call per model turn until durable approval resumption is implemented; parallel batches fail before any side effect.
 
 ## Deliberate boundaries
 
