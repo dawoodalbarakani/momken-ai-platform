@@ -19,6 +19,7 @@ const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 const app = Fastify({
   logger: { level: process.env.LOG_LEVEL ?? "info" },
   trustProxy,
+  ignoreTrailingSlash: true,
   bodyLimit: 64 * 1024,
 });
 
