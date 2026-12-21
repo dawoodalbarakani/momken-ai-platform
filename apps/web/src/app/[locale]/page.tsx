@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const content = {
