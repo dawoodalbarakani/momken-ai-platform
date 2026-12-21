@@ -61,6 +61,43 @@ model AuthSession {
   @@map("auth_sessions")
 }
 
+enum AgentStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+model Agent {
+  id          String       @id @default(cuid())
+  tenantId    String
+  name        String
+  description String?
+  status      AgentStatus  @default(DRAFT)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  versions    AgentVersion[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, updatedAt])
+  @@map("agents")
+}
+
+model AgentVersion {
+  id             String   @id @default(cuid())
+  tenantId       String
+  agentId        String
+  version        Int
+  systemPrompt   String   @db.Text
+  model          String
+  allowedToolIds String[] @default([])
+  createdAt      DateTime @default(now())
+  agent          Agent    @relation(fields: [tenantId, agentId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([tenantId, agentId, version])
+  @@index([tenantId, agentId, createdAt])
+  @@map("agent_versions")
+}
+
 enum TenantStatus {
   ACTIVE
   SUSPENDED

@@ -4,6 +4,7 @@ import cookie from "@fastify/cookie";
 import rateLimit from "@fastify/rate-limit";
 import bcrypt from "bcryptjs";
 import { prisma } from "@momken/database";
+import { registerAgentRoutes } from "./routes/agents.js";
 
 const trustedProxySetting = process.env.TRUST_PROXY?.trim();
 const trustProxy = !trustedProxySetting || trustedProxySetting === "false"
@@ -18,7 +19,7 @@ const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 const app = Fastify({
   logger: { level: process.env.LOG_LEVEL ?? "info" },
   trustProxy,
-  bodyLimit: 16 * 1024,
+  bodyLimit: 64 * 1024,
 });
 
 await app.register(cookie);
@@ -27,6 +28,8 @@ await app.register(rateLimit, {
   max: 120,
   timeWindow: "1 minute",
 });
+
+await app.register(registerAgentRoutes, { prefix: "/agents" });
 
 function digestToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");

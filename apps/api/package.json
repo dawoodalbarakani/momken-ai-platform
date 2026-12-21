@@ -8,14 +8,16 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "bootstrap:admin": "tsx scripts/bootstrap-admin.ts"
+    "bootstrap:admin": "tsx scripts/bootstrap-admin.ts",
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.2",
     "@fastify/rate-limit": "^10.2.1",
     "@momken/database": "workspace:*",
     "bcryptjs": "^2.4.3",
-    "fastify": "^5.2.0"
+    "fastify": "^5.2.0",
+    "@momken/security": "workspace:*"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
