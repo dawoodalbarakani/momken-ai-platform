@@ -1,6 +1,7 @@
 export type AgentStatus = "draft" | "active" | "archived";
 
 export * from "./persistence.js";
+export * from "./execution-service.js";
 import type { AgentRunPersistence } from "./persistence.js";
 
 export interface AgentDefinition {

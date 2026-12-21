@@ -269,3 +269,95 @@ test("persists approval requests before returning a waiting state", async () => 
   assert.equal(result.status, "waiting_for_approval");
   assert.deepEqual(approvals, [{ toolCallId: "approval-call", toolId: "crm.lookup" }]);
 });
+
+
+test("execution service persists running and successful terminal states", async () => {
+  const { AgentRunExecutionService } = await import("../src/execution-service.js");
+  const transitions: Array<{ fromStatuses: readonly string[]; toStatus: string; output?: string }> = [];
+  const run = {
+    id: "persistent-run",
+    tenantId: "tenant-a",
+    agentId: "agent-a",
+    agentVersionId: "version-a",
+    actorId: "user-a",
+    status: "QUEUED" as const,
+    input: "Find the customer",
+    output: null,
+    errorCode: null,
+    errorMessage: null,
+    correlationId: "correlation-persisted",
+    startedAt: null,
+    completedAt: null,
+    createdAt: new Date(0),
+    updatedAt: new Date(0),
+  };
+  const store = {
+    createRun: async () => run,
+    transitionRun: async (transition: { fromStatuses: readonly string[]; toStatus: string; output?: string }) => {
+      transitions.push(transition);
+      return true;
+    },
+    getRun: async () => run,
+    appendMessage: async () => {},
+    createApproval: async () => {},
+    decideApproval: async () => true,
+    listMessages: async () => [],
+    listApprovals: async () => [],
+    listEvents: async () => [],
+  };
+  const events = new RecordingEvents();
+  const runtime = new AgentRuntime({
+    model: { complete: async () => ({ content: "Customer found." }) },
+    policy: { authorize: async () => ({ outcome: "allow" }) },
+    tools: { execute: async () => ({}) },
+    events,
+  });
+  const service = new AgentRunExecutionService(runtime, store);
+
+  const result = await service.execute({
+    tenantId: "tenant-a",
+    actorId: "user-a",
+    environment: "development",
+    agent: input.agent,
+    version: input.version,
+    input: input.input,
+    availableTools: input.availableTools,
+  });
+
+  assert.equal(result.status, "succeeded");
+  assert.deepEqual(transitions.map((item) => item.toStatus), ["RUNNING", "SUCCEEDED"]);
+  assert.equal(transitions[1]?.output, "Customer found.");
+});
+
+test("execution service rejects cross-tenant input before creating a run", async () => {
+  const { AgentRunExecutionService } = await import("../src/execution-service.js");
+  let createCalls = 0;
+  const store = {
+    createRun: async () => {
+      createCalls += 1;
+      throw new Error("must not be called");
+    },
+  } as unknown as import("../src/persistence.js").AgentRunStore;
+  const events = new RecordingEvents();
+  const runtime = new AgentRuntime({
+    model: { complete: async () => ({ content: "unused" }) },
+    policy: { authorize: async () => ({ outcome: "allow" }) },
+    tools: { execute: async () => ({}) },
+    events,
+  });
+  const service = new AgentRunExecutionService(runtime, store);
+
+  await assert.rejects(
+    service.execute({
+      tenantId: "tenant-b",
+      actorId: "user-a",
+      environment: "development",
+      agent: input.agent,
+      version: input.version,
+      input: input.input,
+      availableTools: input.availableTools,
+    }),
+    /INVALID_AGENT_EXECUTION_REQUEST/,
+  );
+  assert.equal(createCalls, 0);
+});
