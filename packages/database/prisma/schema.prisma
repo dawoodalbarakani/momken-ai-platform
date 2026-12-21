@@ -197,11 +197,40 @@ model AgentRunEvent {
   occurredAt    DateTime
   createdAt     DateTime @default(now())
   run           AgentRun @relation(fields: [tenantId, runId], references: [tenantId, id], onDelete: Cascade)
+  outbox        OutboxEvent?
 
+  @@unique([tenantId, id])
   @@index([tenantId, runId, occurredAt])
   @@map("agent_run_events")
 }
 
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  PUBLISHED
+  DEAD
+}
+
+model OutboxEvent {
+  id            String        @id @default(cuid())
+  tenantId      String
+  eventId       String
+  status        OutboxStatus  @default(PENDING)
+  attempts      Int           @default(0)
+  nextAttemptAt DateTime      @default(now())
+  lockedAt      DateTime?
+  lockedBy      String?
+  publishedAt   DateTime?
+  lastError     String?       @db.Text
+  createdAt     DateTime      @default(now())
+  event         AgentRunEvent @relation(fields: [tenantId, eventId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, eventId])
+  @@index([status, nextAttemptAt, createdAt])
+  @@index([lockedAt])
+  @@map("outbox_events")
+}
 enum TenantStatus {
   ACTIVE
   SUSPENDED

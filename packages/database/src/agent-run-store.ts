@@ -162,15 +162,21 @@ export class PrismaAgentRunEventSink implements AgentEventSink {
   constructor(private readonly client: PrismaClient) {}
 
   async publish(event: AgentRuntimeEvent): Promise<void> {
-    await this.client.agentRunEvent.create({
-      data: {
-        tenantId: event.tenantId,
-        runId: event.runId,
-        correlationId: event.correlationId,
-        eventType: event.type,
-        payload: toInputJson(event.data),
-        occurredAt: new Date(event.occurredAt),
-      },
+    await this.client.$transaction(async (transaction) => {
+      const stored = await transaction.agentRunEvent.create({
+        data: {
+          tenantId: event.tenantId,
+          runId: event.runId,
+          correlationId: event.correlationId,
+          eventType: event.type,
+          payload: toInputJson(event.data),
+          occurredAt: new Date(event.occurredAt),
+        },
+        select: { id: true },
+      });
+      await transaction.outboxEvent.create({
+        data: { tenantId: event.tenantId, eventId: stored.id },
+      });
     });
   }
 }
