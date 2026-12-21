@@ -1,5 +1,8 @@
 export type AgentStatus = "draft" | "active" | "archived";
 
+export * from "./persistence.js";
+import type { AgentRunPersistence } from "./persistence.js";
+
 export interface AgentDefinition {
   readonly id: string;
   readonly tenantId: string;
@@ -106,6 +109,7 @@ export interface AgentRuntimeDependencies {
   readonly policy: ToolPolicy;
   readonly events: AgentEventSink;
   readonly maxSteps?: number;
+  readonly persistence?: AgentRunPersistence;
 }
 
 export type AgentExecutionResult =
@@ -199,7 +203,27 @@ export class AgentRuntime {
       };
     }
 
-    const messages: AgentMessage[] = [{ role: "user", content: input.input }];
+    const messages: AgentMessage[] = [];
+    let messageSequence = 1;
+    const appendMessage = async (message: AgentMessage): Promise<void> => {
+      messages.push(message);
+      if (this.dependencies.persistence) {
+        const role = message.role === "user" ? "USER" : message.role === "assistant" ? "ASSISTANT" : "TOOL";
+        await this.dependencies.persistence.appendMessage({
+          tenantId: context.tenantId,
+          runId: context.runId,
+          sequence: messageSequence,
+          role,
+          content: message.content,
+          ...(message.toolCallId === undefined ? {} : { toolCallId: message.toolCallId }),
+          ...(message.toolName === undefined ? {} : { toolName: message.toolName }),
+          ...(message.toolCalls === undefined ? {} : { metadata: { toolCalls: message.toolCalls } }),
+        });
+      }
+      messageSequence += 1;
+    };
+
+    await appendMessage({ role: "user", content: input.input });
     const availableTools = input.availableTools.filter((tool) =>
       version.allowedToolIds.includes(tool.id),
     );
@@ -244,6 +268,7 @@ export class AgentRuntime {
           return { status: "failed", runId: context.runId, steps: step, error };
         }
 
+        await appendMessage({ role: "assistant", content: completion.content });
         await this.dependencies.events.publish(
           createEvent(context, "agent.run.succeeded", { step }),
         );
@@ -269,7 +294,7 @@ export class AgentRuntime {
         return { status: "failed", runId: context.runId, steps: step, error };
       }
 
-      messages.push({
+      await appendMessage({
         role: "assistant",
         content: completion.content ?? "",
         toolCalls,
@@ -292,7 +317,7 @@ export class AgentRuntime {
               reason,
             }),
           );
-          messages.push({
+          await appendMessage({
             role: "tool",
             toolCallId: call.id,
             toolName: call.toolId,
@@ -319,7 +344,7 @@ export class AgentRuntime {
               reason: decision.reason,
             }),
           );
-          messages.push({
+          await appendMessage({
             role: "tool",
             toolCallId: call.id,
             toolName: descriptor.name,
@@ -329,6 +354,14 @@ export class AgentRuntime {
         }
 
         if (decision.outcome === "approval_required") {
+          await this.dependencies.persistence?.createApproval({
+            tenantId: context.tenantId,
+            runId: context.runId,
+            toolCallId: call.id,
+            toolId: call.toolId,
+            arguments: call.arguments,
+            reason: decision.reason,
+          });
           await this.dependencies.events.publish(
             createEvent(context, "agent.tool.approval_required", {
               toolId: call.toolId,
@@ -357,7 +390,7 @@ export class AgentRuntime {
               toolCallId: call.id,
             }),
           );
-          messages.push({
+          await appendMessage({
             role: "tool",
             toolCallId: call.id,
             toolName: descriptor.name,
@@ -372,7 +405,7 @@ export class AgentRuntime {
               reason,
             }),
           );
-          messages.push({
+          await appendMessage({
             role: "tool",
             toolCallId: call.id,
             toolName: descriptor.name,

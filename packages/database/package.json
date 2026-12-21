@@ -20,7 +20,8 @@
     "typecheck": "prisma validate"
   },
   "dependencies": {
-    "@prisma/client": "^6.19.0"
+    "@prisma/client": "^6.19.0",
+    "@momken/agent-runtime": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

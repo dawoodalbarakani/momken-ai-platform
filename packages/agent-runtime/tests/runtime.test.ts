@@ -215,3 +215,57 @@ test("rejects parallel tool calls before any side effect can occur", async () =>
   }
   assert.equal(getExecuted(), 0);
 });
+
+
+test("persists messages in deterministic sequence when a store is configured", async () => {
+  const saved: Array<{ sequence: number; role: string; content: string }> = [];
+  const events = new RecordingEvents();
+  const runtime = new AgentRuntime({
+    model: { complete: async () => ({ content: "Persisted answer." }) },
+    policy: { authorize: async () => ({ outcome: "allow" }) },
+    tools: { execute: async () => ({}) },
+    events,
+    persistence: {
+      appendMessage: async (message) => {
+        saved.push({ sequence: message.sequence, role: message.role, content: message.content });
+      },
+      createApproval: async () => {},
+    },
+  });
+
+  const result = await runtime.execute(input);
+
+  assert.equal(result.status, "succeeded");
+  assert.deepEqual(saved, [
+    { sequence: 1, role: "USER", content: "Find the customer" },
+    { sequence: 2, role: "ASSISTANT", content: "Persisted answer." },
+  ]);
+});
+
+test("persists approval requests before returning a waiting state", async () => {
+  const approvals: Array<{ toolCallId: string; toolId: string }> = [];
+  const events = new RecordingEvents();
+  const runtime = new AgentRuntime({
+    model: {
+      complete: async () => ({
+        toolCalls: [{ id: "approval-call", toolId: "crm.lookup", arguments: { customerId: "42" } }],
+      }),
+    },
+    policy: {
+      authorize: async () => ({ outcome: "approval_required", reason: "Review required." }),
+    },
+    tools: { execute: async () => ({ shouldNotRun: true }) },
+    events,
+    persistence: {
+      appendMessage: async () => {},
+      createApproval: async (approval) => {
+        approvals.push({ toolCallId: approval.toolCallId, toolId: approval.toolId });
+      },
+    },
+  });
+
+  const result = await runtime.execute(input);
+
+  assert.equal(result.status, "waiting_for_approval");
+  assert.deepEqual(approvals, [{ toolCallId: "approval-call", toolId: "crm.lookup" }]);
+});
