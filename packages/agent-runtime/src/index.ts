@@ -255,6 +255,20 @@ export class AgentRuntime {
         };
       }
 
+      // Until approval resumption is persisted, execute one tool call per
+      // model turn. This prevents partial side effects when a later call in
+      // a parallel batch would require human approval.
+      if (toolCalls.length > 1) {
+        const error = {
+          code: "PARALLEL_TOOL_CALLS_NOT_SUPPORTED",
+          message: "The runtime currently accepts one tool call per model turn.",
+        };
+        await this.dependencies.events.publish(
+          createEvent(context, "agent.run.failed", { ...error, step }),
+        );
+        return { status: "failed", runId: context.runId, steps: step, error };
+      }
+
       messages.push({
         role: "assistant",
         content: completion.content ?? "",
