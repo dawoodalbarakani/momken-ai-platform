@@ -1,0 +1,198 @@
+import { strict as assert } from "node:assert";
+import { test } from "node:test";
+import {
+  AgentRuntime,
+  type AgentEventSink,
+  type AgentExecutionContext,
+  type AgentExecutionInput,
+  type AgentRuntimeEvent,
+  type ModelProvider,
+  type ToolExecutor,
+  type ToolPolicy,
+} from "../src/index.js";
+
+const context: AgentExecutionContext = {
+  tenantId: "tenant-a",
+  actorId: "user-a",
+  agentId: "agent-a",
+  agentVersionId: "version-a",
+  runId: "run-a",
+  correlationId: "correlation-a",
+  environment: "development",
+};
+
+const input: AgentExecutionInput = {
+  agent: {
+    id: "agent-a",
+    tenantId: "tenant-a",
+    name: "Support agent",
+    systemPrompt: "Be helpful and use tools only when needed.",
+    status: "active",
+  },
+  version: {
+    id: "version-a",
+    agentId: "agent-a",
+    version: 1,
+    model: "test-model",
+    allowedToolIds: ["crm.lookup"],
+  },
+  context,
+  input: "Find the customer",
+  availableTools: [
+    {
+      id: "crm.lookup",
+      name: "CRM lookup",
+      description: "Look up a customer",
+      inputSchema: { type: "object" },
+    },
+  ],
+};
+
+class RecordingEvents implements AgentEventSink {
+  readonly events: AgentRuntimeEvent[] = [];
+  async publish(event: AgentRuntimeEvent): Promise<void> {
+    this.events.push(event);
+  }
+}
+
+function makeRuntime(options: {
+  complete: ModelProvider["complete"];
+  authorize?: ToolPolicy["authorize"];
+  execute?: ToolExecutor["execute"];
+  maxSteps?: number;
+}) {
+  const events = new RecordingEvents();
+  let executed = 0;
+  const runtime = new AgentRuntime({
+    model: { complete: options.complete },
+    policy: {
+      authorize: options.authorize ?? (async () => ({ outcome: "allow" })),
+    },
+    tools: {
+      execute: async (request) => {
+        executed += 1;
+        return options.execute ? options.execute(request) : { ok: true };
+      },
+    },
+    events,
+    ...(options.maxSteps === undefined ? {} : { maxSteps: options.maxSteps }),
+  });
+  return { runtime, events, getExecuted: () => executed };
+}
+
+test("returns a model final response without invoking tools", async () => {
+  const { runtime, events, getExecuted } = makeRuntime({
+    complete: async () => ({ content: "Hello." }),
+  });
+
+  const result = await runtime.execute(input);
+
+  assert.deepEqual(result, {
+    status: "succeeded",
+    runId: "run-a",
+    output: "Hello.",
+    steps: 1,
+  });
+  assert.equal(getExecuted(), 0);
+  assert.equal(events.events.at(-1)?.type, "agent.run.succeeded");
+});
+
+test("executes an allowed tool and returns the next model response", async () => {
+  let calls = 0;
+  const { runtime, getExecuted } = makeRuntime({
+    complete: async () => {
+      calls += 1;
+      return calls === 1
+        ? {
+            toolCalls: [
+              {
+                id: "call-1",
+                toolId: "crm.lookup",
+                arguments: { email: "customer@example.test" },
+              },
+            ],
+          }
+        : { content: "Customer found." };
+    },
+  });
+
+  const result = await runtime.execute(input);
+
+  assert.equal(result.status, "succeeded");
+  if (result.status === "succeeded") assert.equal(result.output, "Customer found.");
+  assert.equal(getExecuted(), 1);
+});
+
+test("does not execute a tool when policy denies it", async () => {
+  let calls = 0;
+  const { runtime, getExecuted } = makeRuntime({
+    complete: async ({ messages }) => {
+      calls += 1;
+      if (calls === 1) return {
+        toolCalls: [{ id: "call-1", toolId: "crm.lookup", arguments: {} }],
+      };
+      assert.match(messages.at(-1)?.content ?? "", /not permitted/i);
+      return { content: "I cannot access that record." };
+    },
+    authorize: async () => ({ outcome: "deny", reason: "Action is not permitted." }),
+  });
+
+  const result = await runtime.execute(input);
+
+  assert.equal(result.status, "succeeded");
+  assert.equal(getExecuted(), 0);
+});
+
+test("pauses before executing a tool that requires approval", async () => {
+  const { runtime, getExecuted, events } = makeRuntime({
+    complete: async () => ({
+      toolCalls: [{ id: "call-approval", toolId: "crm.lookup", arguments: { id: "42" } }],
+    }),
+    authorize: async () => ({
+      outcome: "approval_required",
+      reason: "A user must approve this action.",
+    }),
+  });
+
+  const result = await runtime.execute(input);
+
+  assert.equal(result.status, "waiting_for_approval");
+  assert.equal(getExecuted(), 0);
+  assert.equal(events.events.at(-1)?.type, "agent.tool.approval_required");
+  if (result.status === "waiting_for_approval") {
+    assert.equal(result.pendingApproval.toolCallId, "call-approval");
+  }
+});
+
+test("rejects a cross-tenant execution context before calling the model", async () => {
+  let modelCalled = false;
+  const { runtime, getExecuted } = makeRuntime({
+    complete: async () => {
+      modelCalled = true;
+      return { content: "Should not run." };
+    },
+  });
+
+  const result = await runtime.execute({
+    ...input,
+    context: { ...context, tenantId: "tenant-b" },
+  });
+
+  assert.equal(result.status, "failed");
+  assert.equal(modelCalled, false);
+  assert.equal(getExecuted(), 0);
+});
+
+test("fails closed when the model exceeds the configured step limit", async () => {
+  const { runtime } = makeRuntime({
+    maxSteps: 2,
+    complete: async () => ({
+      toolCalls: [{ id: "call-loop", toolId: "crm.lookup", arguments: {} }],
+    }),
+  });
+
+  const result = await runtime.execute(input);
+
+  assert.equal(result.status, "failed");
+  if (result.status === "failed") assert.equal(result.error.code, "MAX_STEPS_EXCEEDED");
+});
