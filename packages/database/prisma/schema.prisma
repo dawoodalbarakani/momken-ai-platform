@@ -1,0 +1,258 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  name        String
+  status      TenantStatus  @default(ACTIVE)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  memberships Membership[]
+  sessions    AuthSession[]
+  @@map("tenants")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  username     String        @unique
+  email        String?       @unique
+  passwordHash String
+  displayName  String?
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  memberships  Membership[]
+  sessions     AuthSession[]
+  @@map("users")
+}
+
+model Membership {
+  id        String         @id @default(cuid())
+  tenantId  String
+  userId    String
+  role      MembershipRole @default(MEMBER)
+  createdAt DateTime       @default(now())
+  tenant    Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([tenantId, userId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+model AuthSession {
+  id        String    @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  tenantId  String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  @@index([userId, tenantId])
+  @@index([expiresAt])
+  @@map("auth_sessions")
+}
+
+enum AgentStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+model Agent {
+  id          String       @id @default(cuid())
+  tenantId    String
+  name        String
+  description String?
+  status      AgentStatus  @default(DRAFT)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  versions    AgentVersion[]
+  @@unique([tenantId, id])
+  @@index([tenantId, updatedAt])
+  @@map("agents")
+}
+
+model AgentVersion {
+  id             String   @id @default(cuid())
+  tenantId       String
+  agentId        String
+  version        Int
+  systemPrompt   String   @db.Text
+  model          String
+  allowedToolIds String[] @default([])
+  createdAt      DateTime @default(now())
+  agent          Agent    @relation(fields: [tenantId, agentId], references: [tenantId, id], onDelete: Cascade)
+  runs           AgentRun[]
+  @@unique([tenantId, id])
+  @@unique([tenantId, agentId, version])
+  @@index([tenantId, agentId, createdAt])
+  @@map("agent_versions")
+}
+
+enum AgentRunStatus {
+  QUEUED
+  RUNNING
+  WAITING_FOR_APPROVAL
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum AgentRunMessageRole {
+  USER
+  ASSISTANT
+  TOOL
+}
+
+enum AgentApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+model AgentRun {
+  id             String         @id @default(cuid())
+  tenantId       String
+  agentId        String
+  agentVersionId String
+  actorId        String
+  status         AgentRunStatus @default(QUEUED)
+  input          String         @db.Text
+  output         String?        @db.Text
+  errorCode      String?
+  errorMessage   String?        @db.Text
+  correlationId  String
+  startedAt      DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  version        AgentVersion   @relation(fields: [tenantId, agentVersionId], references: [tenantId, id], onDelete: Cascade)
+  messages       AgentRunMessage[]
+  approvals      AgentApproval[]
+  events         AgentRunEvent[]
+  @@unique([tenantId, id])
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, agentId, createdAt])
+  @@index([tenantId, correlationId])
+  @@map("agent_runs")
+}
+
+model AgentRunMessage {
+  id         String              @id @default(cuid())
+  tenantId   String
+  runId      String
+  sequence   Int
+  role       AgentRunMessageRole
+  content    String              @db.Text
+  toolCallId String?
+  toolName   String?
+  metadata   Json?
+  createdAt  DateTime            @default(now())
+  run        AgentRun            @relation(fields: [tenantId, runId], references: [tenantId, id], onDelete: Cascade)
+  @@unique([tenantId, runId, sequence])
+  @@index([tenantId, runId, createdAt])
+  @@map("agent_run_messages")
+}
+
+model AgentApproval {
+  id               String              @id @default(cuid())
+  tenantId         String
+  runId            String
+  toolCallId       String
+  toolId           String
+  arguments        Json
+  status           AgentApprovalStatus @default(PENDING)
+  reason           String              @db.Text
+  requestedAt      DateTime            @default(now())
+  decidedAt        DateTime?
+  decidedByUserId  String?
+  run              AgentRun            @relation(fields: [tenantId, runId], references: [tenantId, id], onDelete: Cascade)
+  @@unique([tenantId, runId, toolCallId])
+  @@index([tenantId, status, requestedAt])
+  @@map("agent_approvals")
+}
+
+model AgentRunEvent {
+  id            String   @id @default(cuid())
+  tenantId      String
+  runId         String
+  correlationId String
+  eventType     String
+  payload       Json
+  occurredAt    DateTime
+  createdAt     DateTime @default(now())
+  run           AgentRun @relation(fields: [tenantId, runId], references: [tenantId, id], onDelete: Cascade)
+  outbox        OutboxEvent?
+  inboxReceipts AgentEventInbox[]
+  @@unique([tenantId, id])
+  @@index([tenantId, runId, occurredAt])
+  @@map("agent_run_events")
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  PUBLISHED
+  DEAD
+}
+
+model OutboxEvent {
+  id            String        @id @default(cuid())
+  tenantId      String
+  eventId       String
+  status        OutboxStatus  @default(PENDING)
+  attempts      Int           @default(0)
+  nextAttemptAt DateTime      @default(now())
+  lockedAt      DateTime?
+  lockedBy      String?
+  publishedAt   DateTime?
+  lastError     String?       @db.Text
+  createdAt     DateTime      @default(now())
+  event         AgentRunEvent @relation(fields: [tenantId, eventId], references: [tenantId, id], onDelete: Cascade)
+  @@unique([tenantId, id])
+  @@unique([tenantId, eventId])
+  @@index([status, nextAttemptAt, createdAt])
+  @@index([lockedAt])
+  @@map("outbox_events")
+}
+
+model AgentEventInbox {
+  id              String        @id @default(cuid())
+  tenantId        String
+  consumerName    String
+  eventId         String
+  streamMessageId String
+  eventType       String
+  runId           String
+  correlationId   String
+  payload         Json
+  occurredAt      DateTime
+  receivedAt      DateTime      @default(now())
+  event           AgentRunEvent @relation(fields: [tenantId, eventId], references: [tenantId, id], onDelete: Cascade)
+  @@unique([tenantId, consumerName, eventId])
+  @@index([tenantId, receivedAt])
+  @@map("agent_event_inbox")
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  MEMBER
+  VIEWER
+}
