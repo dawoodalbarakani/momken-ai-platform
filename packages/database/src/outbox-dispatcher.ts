@@ -56,6 +56,9 @@ export class PrismaOutboxDispatcher {
     if (!Number.isInteger(this.maxAttempts) || this.maxAttempts < 1) {
       throw new Error("INVALID_OUTBOX_MAX_ATTEMPTS");
     }
+    if (!Number.isInteger(this.baseRetryMs) || this.baseRetryMs < 1) {
+      throw new Error("INVALID_OUTBOX_BASE_RETRY");
+    }
   }
 
   async dispatchBatch(): Promise<{ claimed: number; published: number; failed: number }> {
@@ -104,7 +107,7 @@ export class PrismaOutboxDispatcher {
           occurredAt: event.occurredAt,
           attempts: row.attempts,
         });
-        await this.client.outboxEvent.updateMany({
+        const finalized = await this.client.outboxEvent.updateMany({
           where: { id: row.id, status: "PROCESSING", lockedBy: this.options.workerId },
           data: {
             status: "PUBLISHED",
@@ -114,7 +117,7 @@ export class PrismaOutboxDispatcher {
             lastError: null,
           },
         });
-        published += 1;
+        if (finalized.count === 1) published += 1;
       } catch (error) {
         const message = error instanceof Error ? error.message.slice(0, 2_000) : "UNKNOWN_PUBLISH_ERROR";
         const dead = row.attempts >= this.maxAttempts;

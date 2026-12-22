@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "pnpm --filter @momken/web dev",
     "dev:api": "pnpm --filter @momken/api dev",
+    "dev:worker": "pnpm --filter @momken/worker dev",
     "dev:services": "docker compose up -d postgres redis",
     "dev:services:stop": "docker compose down",
     "build": "pnpm -r --if-present build",
