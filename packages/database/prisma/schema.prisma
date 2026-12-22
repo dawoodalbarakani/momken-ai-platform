@@ -48,12 +48,12 @@ model Membership {
 
 model AuthSession {
   id        String    @id @default(cuid())
-  tokenHash String    @unique
+  tokenHash String   @unique
   userId    String
   tenantId  String
   expiresAt DateTime
   revokedAt DateTime?
-  createdAt DateTime  @default(now())
+  createdAt DateTime @default(now())
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   @@index([userId, tenantId])
@@ -76,7 +76,6 @@ model Agent {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   versions    AgentVersion[]
-
   @@unique([tenantId, id])
   @@index([tenantId, updatedAt])
   @@map("agents")
@@ -93,7 +92,6 @@ model AgentVersion {
   createdAt      DateTime @default(now())
   agent          Agent    @relation(fields: [tenantId, agentId], references: [tenantId, id], onDelete: Cascade)
   runs           AgentRun[]
-
   @@unique([tenantId, id])
   @@unique([tenantId, agentId, version])
   @@index([tenantId, agentId, createdAt])
@@ -142,7 +140,6 @@ model AgentRun {
   messages       AgentRunMessage[]
   approvals      AgentApproval[]
   events         AgentRunEvent[]
-
   @@unique([tenantId, id])
   @@index([tenantId, status, createdAt])
   @@index([tenantId, agentId, createdAt])
@@ -162,7 +159,6 @@ model AgentRunMessage {
   metadata   Json?
   createdAt  DateTime            @default(now())
   run        AgentRun            @relation(fields: [tenantId, runId], references: [tenantId, id], onDelete: Cascade)
-
   @@unique([tenantId, runId, sequence])
   @@index([tenantId, runId, createdAt])
   @@map("agent_run_messages")
@@ -181,7 +177,6 @@ model AgentApproval {
   decidedAt        DateTime?
   decidedByUserId  String?
   run              AgentRun            @relation(fields: [tenantId, runId], references: [tenantId, id], onDelete: Cascade)
-
   @@unique([tenantId, runId, toolCallId])
   @@index([tenantId, status, requestedAt])
   @@map("agent_approvals")
@@ -198,7 +193,7 @@ model AgentRunEvent {
   createdAt     DateTime @default(now())
   run           AgentRun @relation(fields: [tenantId, runId], references: [tenantId, id], onDelete: Cascade)
   outbox        OutboxEvent?
-
+  inboxReceipts AgentEventInbox[]
   @@unique([tenantId, id])
   @@index([tenantId, runId, occurredAt])
   @@map("agent_run_events")
@@ -224,13 +219,31 @@ model OutboxEvent {
   lastError     String?       @db.Text
   createdAt     DateTime      @default(now())
   event         AgentRunEvent @relation(fields: [tenantId, eventId], references: [tenantId, id], onDelete: Cascade)
-
   @@unique([tenantId, id])
   @@unique([tenantId, eventId])
   @@index([status, nextAttemptAt, createdAt])
   @@index([lockedAt])
   @@map("outbox_events")
 }
+
+model AgentEventInbox {
+  id              String        @id @default(cuid())
+  tenantId        String
+  consumerName    String
+  eventId         String
+  streamMessageId String
+  eventType       String
+  runId           String
+  correlationId   String
+  payload         Json
+  occurredAt      DateTime
+  receivedAt      DateTime      @default(now())
+  event           AgentRunEvent @relation(fields: [tenantId, eventId], references: [tenantId, id], onDelete: Cascade)
+  @@unique([tenantId, consumerName, eventId])
+  @@index([tenantId, receivedAt])
+  @@map("agent_event_inbox")
+}
+
 enum TenantStatus {
   ACTIVE
   SUSPENDED
