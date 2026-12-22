@@ -1,5 +1,6 @@
 import { Prisma, PrismaClient } from "@momken/database";
-import type { RedisClientType } from "redis";
+import { createClient } from "redis";
+type RedisClient = ReturnType<typeof createClient>;
 
 interface RedisStreamMessage {
   readonly id: string;
@@ -69,7 +70,7 @@ export class RedisInboxConsumer {
   private reclaimCursor = "0-0";
 
   constructor(
-    private readonly redis: RedisClientType,
+    private readonly redis: RedisClient,
     private readonly database: PrismaClient,
     private readonly options: RedisInboxConsumerOptions,
   ) {}
